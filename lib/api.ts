@@ -1,4 +1,4 @@
-import type { EventsResponse, EventDetailResponse, Event, SportData, FallbackSource, Stream, OwnStream } from './types'
+import type { EventsResponse, EventDetailResponse, Event, SportData, FallbackSource, Stream, OwnStream, Channel } from './types'
 import auth from './auth'
 import { apiFetch } from './http'
 
@@ -179,4 +179,48 @@ export async function fetchEvent(id: number): Promise<EventDetailResponse> {
     })
 
   return { success: true, event: toEvent(m), own_stream, fallback_sources }
+}
+
+// ───────── Canales 24/7 ─────────
+// La lista se pide con el código de activación (POST: no queda en los logs de
+// los CDN) y se guarda un minuto, así abrir un canal no la vuelve a pedir.
+let channelsCache: { at: number; list: Channel[] } | null = null
+
+export async function fetchChannels(): Promise<Channel[]> {
+  if (channelsCache && Date.now() - channelsCache.at < 60_000) return channelsCache.list
+  const res = await apiFetch('/v1/channels', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ code: auth.getCode() ?? '' }),
+  })
+  if (!res.ok) throw new Error('No se pudieron cargar los canales')
+  const list: Channel[] = (await res.json()).data ?? []
+  channelsCache = { at: Date.now(), list }
+  return list
+}
+
+// Un canal como "evento" para la pantalla de reproducción: su player propio y
+// ninguna fuente externa.
+export async function fetchChannelAsEvent(id: number): Promise<EventDetailResponse> {
+  const channel = (await fetchChannels()).find((c) => c.id === id)
+  if (!channel) throw new Error('Canal no encontrado')
+  return {
+    success: true,
+    event: {
+      id: channel.id,
+      title: channel.name,
+      league: 'Canal 24/7',
+      sport_category: channel.category || 'Canales',
+      start_time: new Date().toISOString(),
+      status: 'live',
+      home_team: null,
+      away_team: null,
+      home_team_badge: null,
+      away_team_badge: null,
+      venue: null,
+      thumbnail_url: null,
+    },
+    own_stream: { name: channel.name, type: 'iframe', output_path: withAccess(channel.player_url), is_streaming: channel.is_streaming },
+    fallback_sources: [],
+  }
 }

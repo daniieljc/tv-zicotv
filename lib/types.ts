@@ -80,3 +80,14 @@ export const SPORT_ICONS: Record<string, string> = {
   'NFL': '🏈',
   'MLB': '⚾',
 }
+
+/** Canal 24/7 (sección «Canales», como /channels en la web). */
+export interface Channel {
+  id: number
+  name: string
+  category: string | null
+  is_streaming: boolean
+  is_premium: boolean
+  viewers: number
+  player_url: string
+}

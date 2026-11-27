@@ -54,6 +54,20 @@ function getSourceQuality(source: string): string {
   return quality[source?.toLowerCase()] ?? 'HD'
 }
 
+declare global {
+  interface Window {
+    /** Puente nativo (MainActivity.TvBridge): un toque en el centro del WebView. */
+    ZicoTv?: { tapCenter: () => void }
+  }
+}
+
+/** El foco se quedó dentro del iframe (tras un toque): vuelve a la página, o el mando deja de mandar aquí. */
+function takeFocusBack() {
+  const el = document.activeElement
+  if (el instanceof HTMLIFrameElement) el.blur()
+  window.focus()
+}
+
 function isDirectStream(url: string): boolean {
   if (!url) return false
   return /\.(m3u8|mp4|webm|ogg|ts)(\?.*)?$/i.test(url) || url.includes('/proxy?url=')
@@ -112,6 +126,7 @@ export function VideoPlayer({ ownStream, fallbackSources, thumbnail, chromeVisib
   const { ref: areaRef } = useFocusable({ focusKey: 'player-area', row: 0, col: 1 })
 
   const totalSources = (ownStream ? 1 : 0) + (fallbackSources?.length || 0)
+  const externalIframe = activeSource !== null && activeSource !== 'own' && !!activeUrl && !isDirectStream(activeUrl)
 
   // v1 ya trae los streams resueltos dentro de cada fuente, así que los sembramos
   // directamente (sin pedir /api/streams aparte).
@@ -210,6 +225,14 @@ export function VideoPlayer({ ownStream, fallbackSources, thumbnail, chromeVisib
           }
         }
       } else {
+        // Reproductor externo (iframe de otro origen): no arranca solo y sus
+        // botones no se pueden pulsar con el mando. OK = un toque en el centro.
+        if (e.key === 'Enter' && externalIframe && window.ZicoTv) {
+          e.preventDefault()
+          window.ZicoTv.tapCenter()
+          setTimeout(takeFocusBack, 500)
+          return
+        }
         // After interaction - switch sources/streams
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           e.preventDefault()
@@ -249,7 +272,16 @@ export function VideoPlayer({ ownStream, fallbackSources, thumbnail, chromeVisib
     // ignora las teclas a las que aquí se les hace preventDefault.
     window.addEventListener('keydown', handleKeyDown, true)
     return () => window.removeEventListener('keydown', handleKeyDown, true)
-  }, [hasInteracted, focusedSourceIdx, activeSource, activeStreamIdx, totalSources, ownStream, resolvedSources, backFocused, usableServers.length, switchServer])
+  }, [hasInteracted, focusedSourceIdx, activeSource, activeStreamIdx, totalSources, ownStream, resolvedSources, backFocused, usableServers.length, switchServer, externalIframe])
+
+  // Si el foco entra en el iframe (un toque, un clic), se devuelve a la página:
+  // dentro del iframe las flechas del mando ya no cambiarían de fuente.
+  useEffect(() => {
+    if (!activeUrl) return
+    const onBlur = () => setTimeout(takeFocusBack, 300)
+    window.addEventListener('blur', onBlur)
+    return () => window.removeEventListener('blur', onBlur)
+  }, [activeUrl])
 
   return (
       <div ref={areaRef} className="absolute inset-0 bg-black">
@@ -364,6 +396,9 @@ export function VideoPlayer({ ownStream, fallbackSources, thumbnail, chromeVisib
                 <span><kbd className="rounded bg-white/10 px-2 py-0.5">← →</kbd> Fuente</span>
                 {(activeSource === 'own' ? usableServers.length > 1 : activeSource !== null && (resolvedSources[activeSource]?.length ?? 0) > 1) && (
                     <span><kbd className="rounded bg-white/10 px-2 py-0.5">↑ ↓</kbd> {activeSource === 'own' ? 'Servidor' : 'Stream'}</span>
+                )}
+                {externalIframe && (
+                    <span><kbd className="rounded bg-white/10 px-2 py-0.5">OK</kbd> Tocar el reproductor (si no arranca)</span>
                 )}
                 <span><kbd className="rounded bg-white/10 px-2 py-0.5">Atrás</kbd> Volver</span>
               </div>

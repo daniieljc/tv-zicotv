@@ -3,6 +3,9 @@
 import { cn } from '@/lib/utils'
 import { useFocusable } from '@/hooks/use-tv-navigation'
 
+/** Pestaña de la sección «Canales» (no es un deporte). */
+export const CHANNELS_TAB = '__channels'
+
 interface HeaderProps {
   activeTab: string
   onTabChange: (tab: string) => void
@@ -14,7 +17,12 @@ export function TVHeader({ activeTab, onTabChange, liveCount, sports }: HeaderPr
   // Las pestañas se construyen con los deportes REALES que devuelve la API
   // (available_sports), no con una lista fija. Así "Soccer", "Baseball", etc.
   // coinciden con las claves de events_by_sport y el filtro funciona de verdad.
-  const tabs = [{ id: 'all', label: 'EN VIVO' }, ...sports.map((s) => ({ id: s, label: s.toUpperCase() }))]
+  const tabs = [
+    { id: 'all', label: 'EN VIVO' },
+    // Canales 24/7, como la sección /channels de la web.
+    { id: CHANNELS_TAB, label: 'CANALES' },
+    ...sports.map((s) => ({ id: s, label: s.toUpperCase() })),
+  ]
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-4 px-4 md:px-8 lg:px-16 py-4 md:py-6 lg:py-8 bg-gradient-to-b from-background via-background/95 to-transparent">

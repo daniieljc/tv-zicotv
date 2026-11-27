@@ -4,7 +4,8 @@ import { useState, useMemo } from 'react'
 import { TVNavigationProvider } from '@/hooks/use-tv-navigation'
 import { compareLikeWeb, eventScore } from '@/lib/api'
 import { useAppVersion } from '@/lib/version'
-import { TVHeader } from './header'
+import { TVHeader, CHANNELS_TAB } from './header'
+import { ChannelsGrid } from './channels-grid'
 import { TVHero } from './hero'
 import { LeagueRow } from './league-row'
 import type { EventsResponse, Event } from '@/lib/types'
@@ -66,6 +67,7 @@ export function TVHome({ data }: TVHomeProps) {
           />
 
           <main className="pt-20 md:pt-24 lg:pt-28">
+            {activeTab === CHANNELS_TAB ? <ChannelsGrid /> : <>
             {heroEvent && <TVHero event={heroEvent} />}
 
             <div className="space-y-8 py-6 lg:space-y-14 lg:py-12">
@@ -102,6 +104,7 @@ export function TVHome({ data }: TVHomeProps) {
                   </section>
               ))}
             </div>
+            </>}
           </main>
 
           {/* Ayuda de navegación (solo en pantalla grande / TV) */}

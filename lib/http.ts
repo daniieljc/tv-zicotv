@@ -10,7 +10,9 @@
 const FORCED = process.env.NEXT_PUBLIC_API_URL || '' // solo desarrollo: p. ej. http://localhost:8768/api/v1
 const KEY_DOMAINS = 'zico_api_domains'
 const KEY_PREFERRED = 'zico_api_domain'
-const DEFAULT_DOMAINS = ['bp.zicotv.cc', 'zicotv.cc']
+// Gcore va el último: entra por otra red (no Cloudflare) cuando los operadores
+// bloquean los otros dos, también en una instalación nueva que aún no sabe la lista.
+const DEFAULT_DOMAINS = ['bp.zicotv.cc', 'zicotv.cc', 'zicotv.gcorecdn.com']
 
 function read(key: string): string | null {
   try {

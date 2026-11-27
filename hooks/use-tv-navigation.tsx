@@ -1,7 +1,6 @@
 'use client'
 
 import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useSyncExternalStore, ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
 
 // Navegación por mando (D-pad): cada elemento enfocable se registra con una
 // posición (fila, columna) y las flechas mueven el foco por esa rejilla.
@@ -102,7 +101,6 @@ function scrollToElement(el: FocusableElement) {
 }
 
 export function TVNavigationProvider({ children, initialFocusKey }: { children: ReactNode; initialFocusKey?: string }) {
-  const router = useRouter()
   const elementsRef = useRef<Map<string, FocusableElement>>(new Map())
   const storeRef = useRef<FocusStore | null>(null)
   if (!storeRef.current) storeRef.current = createFocusStore()
@@ -214,11 +212,6 @@ export function TVNavigationProvider({ children, initialFocusKey }: { children: 
             currentElement.onSelect.current()
           }
           return
-        case 'Escape':
-        case 'Backspace':
-          e.preventDefault()
-          router.back()
-          return
       }
 
       if (nextElement) setFocusedId(nextElement.id)
@@ -226,7 +219,7 @@ export function TVNavigationProvider({ children, initialFocusKey }: { children: 
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [router, setFocusedId])
+  }, [setFocusedId])
 
   return (
     <ActionsContext.Provider value={actions}>

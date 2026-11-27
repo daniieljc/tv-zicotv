@@ -6,14 +6,16 @@ import { useFocusable } from '@/hooks/use-tv-navigation'
 import { VideoPlayer } from '@/components/tv/video-player'
 import { ProxyImage } from '@/components/tv/proxy-image'
 import { cn } from '@/lib/utils'
-import { fetchEvent } from '@/lib/api'
+import { fetchChannelAsEvent, fetchEvent } from '@/lib/api'
 import type { EventDetailResponse } from '@/lib/types'
 
 interface WatchContentProps {
-  eventId: string
+  eventId?: string
+  /** Canal 24/7 de la sección «Canales» en vez de un evento. */
+  channelId?: string
 }
 
-export function WatchContent({ eventId }: WatchContentProps) {
+export function WatchContent({ eventId, channelId }: WatchContentProps) {
   const router = useRouter()
   const [showInfo, setShowInfo] = useState(true)
   // Con el vídeo en marcha la ficha grande (título, fecha) se oculta: tapaba el
@@ -27,7 +29,7 @@ export function WatchContent({ eventId }: WatchContentProps) {
   useEffect(() => {
     async function loadEvent() {
       try {
-        const eventData = await fetchEvent(Number(eventId))
+        const eventData = channelId ? await fetchChannelAsEvent(Number(channelId)) : await fetchEvent(Number(eventId))
         setData(eventData)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Error desconocido')
@@ -36,7 +38,7 @@ export function WatchContent({ eventId }: WatchContentProps) {
       }
     }
     loadEvent()
-  }, [eventId])
+  }, [eventId, channelId])
 
   // Auto-oculta toda la interfaz (ficha + controles) tras unos segundos de
   // inactividad para que no tape el partido. Cualquier tecla del mando (o el
@@ -80,7 +82,7 @@ export function WatchContent({ eventId }: WatchContentProps) {
           <span className="text-6xl">⚠️</span>
           <span className="text-2xl text-white">{error || 'Evento no encontrado'}</span>
           <button 
-            onClick={() => router.push('/')}
+            onClick={() => router.replace('/')}
             className="mt-4 px-6 py-3 bg-primary text-white rounded-lg font-medium"
           >
             Volver al inicio
@@ -120,7 +122,7 @@ export function WatchContent({ eventId }: WatchContentProps) {
 
       {/* Back Button */}
       <div className={cn('transition-opacity duration-300', !chromeVisible && 'opacity-0 pointer-events-none')}>
-        <BackButton onBack={() => router.push('/')} />
+        <BackButton onBack={() => router.replace('/')} />
       </div>
 
       {/* Event Info Overlay */}

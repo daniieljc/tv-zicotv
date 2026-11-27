@@ -8,6 +8,15 @@ import { WatchContent } from './watch-content'
 function WatchPageContent() {
   const searchParams = useSearchParams()
   const id = searchParams.get('id')
+  const channel = searchParams.get('channel')
+
+  if (channel) {
+    return (
+      <TVNavigationProvider initialFocusKey="play-btn">
+        <WatchContent channelId={channel} />
+      </TVNavigationProvider>
+    )
+  }
 
   if (!id) {
     return (

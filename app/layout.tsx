@@ -20,6 +20,7 @@ export const viewport: Viewport = {
 }
 
 import { Presence } from '@/components/tv/presence'
+import { BackHandler } from '@/components/tv/back-handler'
 
 export default function RootLayout({
   children,
@@ -30,6 +31,7 @@ export default function RootLayout({
     <html lang="es" className="dark">
       <body className={`${inter.variable} font-sans antialiased`}>
         <Presence />
+        <BackHandler />
         {children}
       </body>
     </html>
