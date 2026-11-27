@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.os.Message;
 import android.os.SystemClock;
 import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -38,6 +39,35 @@ public class MainActivity extends BridgeActivity {
             }
         });
         webView.addJavascriptInterface(new TvBridge(webView), "ZicoTv");
+    }
+
+    /**
+     * Botón Atrás (y Esc) del mando, antes que nadie.
+     *
+     * Antes dependía del aviso "backButton" de Capacitor, que en algunos aparatos no
+     * llega (en una NVIDIA Shield Atrás no hacía nada en la app). Aquí se toma la
+     * tecla al entrar en la actividad, esté donde esté el foco (también dentro del
+     * iframe del reproductor), y se le pasa a la página (window.__ztBack, ver
+     * back-handler.tsx). Si la página no contesta (cargando, página de error),
+     * Atrás hace lo de siempre para que nunca quede uno atrapado en la app.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int code = event.getKeyCode();
+        if (code != KeyEvent.KEYCODE_BACK && code != KeyEvent.KEYCODE_ESCAPE) {
+            return super.dispatchKeyEvent(event);
+        }
+        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+            WebView webView = getBridge().getWebView();
+            webView.evaluateJavascript(
+                "(function(){try{if(typeof window.__ztBack==='function'){window.__ztBack();return 'ok'}}catch(e){}return 'no'})()",
+                result -> {
+                    if (!"\"ok\"".equals(result)) {
+                        getOnBackPressedDispatcher().onBackPressed();
+                    }
+                });
+        }
+        return true;
     }
 
     /**
